@@ -13,7 +13,7 @@ julia --project=. -e 'using Pkg; Pkg.test()'        # full suite, ~5 s, must pas
 julia --project=. -e 'using DynMoSim'                 # quick load check
 ```
 
-CI and `[compat]` target Julia 1.13 only (see Compatibility in `../AGENTS.md`); no need to keep compatibility with older versions.
+CI tests Julia `lts`, `1` and `pre` (the prerelease may fail), and `[compat]` starts at the LTS, 1.10 (see Compatibility in `../AGENTS.md`); no need to keep compatibility with anything older.
 
 ## Layout
 
