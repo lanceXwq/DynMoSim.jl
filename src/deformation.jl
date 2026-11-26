@@ -100,7 +100,7 @@ Base.:∘(outer::AbstractDeformation, inner::AbstractDeformation) = Composed(out
 
 Bend the unit sphere into a spherical cap of the same area, `4π`, with dimensionless curvature `kappa` (κ below, stored in the field `kappa`) — a constant or a function of time, `-1 ≤ κ ≤ 1`. Apply it to material points from `SphereSurface()`.
 
-The cap's apex sits at the origin with outward normal `+z`. `κ = 0` is a flat disk of radius 2, `κ = 1` the whole sphere (centred at `(0, 0, -1)`), and a negative `κ` curves the other way. Each material point keeps the area above it, so a uniform density stays uniform as the cap bends, and a label keeps its place relative to the rim — see `derivations/derivation.qmd`.
+The cap's apex sits at the origin with outward normal `+z`. `κ = 0` is a flat disk of radius 2, `κ = 1` the whole sphere (centred at `(0, 0, -1)`), and a negative `κ` curves the other way. Each material point keeps the area above it, so a uniform density stays uniform as the cap bends, and a label keeps its place relative to the rim — see `derivations/derivations.qmd`.
 
 Size, orientation and position are left to an outer [`Similarity`](@ref): with scale `s` the cap has area `4π s²` and physical curvature `κ / s`.
 
