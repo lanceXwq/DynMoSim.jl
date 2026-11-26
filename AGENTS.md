@@ -29,9 +29,11 @@ CI tests Julia `lts`, `1` and `pre` (the prerelease may fail), and `[compat]` st
 | `src/optics.jl` | Uncertainty models (`ShotNoise`, `StallingaRieger`, `GaussianMask`), `Optics`, `photondist` |
 | `src/simulate.jl` | `AbstractStructure`, `Structure`, `Composite`, and the `simulate` pipeline |
 | `test/runtests.jl` | Single file, one `@testset` per concern |
-| `derivations/derivation.qmd` | The owner's derivations (gitignored): photon and precision models, the constant-area cap map, Poisson splitting. **Math only** — no code, no references to the implementation. All math should be checked there first. If new math is added, notes must be created there. |
-| `README.md` | Quick start only: what DynMoSim is, the main example, short cap/composite and point-cloud examples, the building blocks. Keep it short; details go in `NOTE.md`. |
-| `NOTE.md` | Everything behind the README: the model and its assumptions, background, photon count, caps, composites, storage, and implementation notes (how the derivations map onto the code, numerical guards, design decisions and their measured cost). Discuss implementation here or in source comments, never in `derivations/`. |
+| `derivations/derivations.qmd` | The owner's derivations (gitignored): photon and precision models, the constant-area cap map, Poisson splitting. **Math only** — no code, no references to the implementation. All math should be checked there first. If new math is added, notes must be created there. |
+| `README.md` | In code_writing.md's order: the warning, the overview with the building blocks, installation, the main example, links to the guide and `DESIGN.md`, the license. Keep it short; details and further examples go in `docs/guide.md`. |
+| `docs/guide.md` | Everything behind the README, for users: the model and its assumptions, background, blur, photon count, caps (and how they map onto the fitters' parameters), composites, export, 2D data. |
+| `DESIGN.md` | Why the code is implemented the way it is, each section with the date it was last reviewed: numerical guards, one-draw sampling, storage, type stability, design decisions and their measured cost. Discuss implementation here or in source comments, never in `derivations/`. |
+| `TODO.md` | Planned work, in code_writing.md's outline (major items by priority, then minor). Update it when an item is done, dropped or added. |
 | `papers/` | Reference PDFs (gitignored) |
 
 ## The model (what `simulate` does)
@@ -53,7 +55,7 @@ Consequences worth knowing before touching the math:
 - `Bend` expects material points on the unit sphere and is equal-area, so uniform stays uniform at every `κ`; `|κ| ≤ 1` is a hard limit (`|κ| = 1` is the full sphere).
 - `Composite` weights are fractions of *events* (Poisson thinning), not label densities, and are constant in time.
 
-The physical derivations live in `derivations/derivation.qmd`; if you change the photon or precision model, check it against that file. How the math is implemented is in `NOTE.md`.
+The physical derivations live in `derivations/derivations.qmd`; if you change the photon or precision model, check it against that file. How the math is implemented is in `DESIGN.md`.
 
 ## Data layout (important)
 
@@ -71,7 +73,7 @@ The physical derivations live in `derivations/derivation.qmd`; if you change the
 - Public names are ASCII (SciML style: no Unicode in public APIs): exported names, keywords, and the fields users construct or read, such as `Bend.kappa` and the uncertainty models' `sigma` (renamed from `κ` and `σ` on 2026-10-28). Greek letters stay in local variables, positional arguments and math.
 - `Base.precision` exists, so the uncertainty function is named `uncertainty`; the `Localization` field is still `precision`. Avoid exporting names that clash with `Base`.
 - Docstrings on every exported name, explaining *why*, not just *what*. Match the existing prose style and comment density.
-- Style (root `AGENTS.md`, Style guide): code is formatted with JuliaFormatter in Blue style (`.JuliaFormatter.toml`), `julia -e 'using JuliaFormatter; format(["src", "test"])'`. Comments, docstrings, `README.md` and `NOTE.md` have one line per paragraph, list item or signature, with no hard line breaks; section banners (`# ----`) and code examples keep their lines.
+- Style (root `AGENTS.md`, Style guide): code is formatted with JuliaFormatter in Blue style (`.JuliaFormatter.toml`), `julia -e 'using JuliaFormatter; format(["src", "test"])'`. Comments, docstrings and the Markdown files have one line per paragraph, list item or signature, with no hard line breaks; section banners (`# ----`) and code examples keep their lines.
 - Dependencies: Distributions, LinearAlgebra, Random, StaticArrays, StructArrays. Ask before adding more.
 
 ## Testing
@@ -79,7 +81,7 @@ The physical derivations live in `derivations/derivation.qmd`; if you change the
 - Use `StableRNG(seed)` (via the `rng()` helper), never a seeded default RNG — Julia's default stream is not stable across versions.
 - Tests are **statistical**: assert against the closed-form expectation with a tolerance a few standard errors wide (`rtol`/`atol`). Derive the expected value; don't tune thresholds to whatever the current output happens to be.
 - A failing statistical test may be a wrong expectation rather than a bug — work out the theory before changing either.
-- For every public behavior change, update the tests **and** `NOTE.md` (and the README if the quick-start usage changes), and grep for stale references (renamed keywords, removed types) across `src/`, `test/`, `README.md` and `NOTE.md`.
+- For every public behavior change, update the tests **and** `docs/guide.md` (and the README if the quick-start usage changes, `DESIGN.md` if an implementation choice changes), and grep for stale references (renamed keywords, removed types) across `src/`, `test/` and the Markdown files.
 
 ## Working with the owner
 
