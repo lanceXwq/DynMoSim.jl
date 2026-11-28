@@ -16,7 +16,7 @@ DynMoSim simulates single-molecule localization microscopy (SMLM) data. What mak
 - **Structures**: `Structure` (a shape and its deformation), `Composite` (several structures, each with its own deformation and share of the events)
 - **Events**: `eventtimes` at a constant rate, over either a `t_end` or a fixed count
 - **Background**: `Background` + `FieldOfView` for spurious localizations, with their own photon budget
-- **Blur**: `simulate(...; blur)`, an isotropic Gaussian displacement of each signal emitter from the structure (the label's size; LocMoFit's `sigma`)
+- **Blur**: `simulate(...; blur)`, an isotropic Gaussian displacement of each signal emitter from the structure (the label's size; LocMoFit's `sigma`), one for all components or one per component of a composite
 - **Uncertainty**: `ShotNoise` (Cramér–Rao, `s/√n`), `StallingaRieger` and `GaussianMask` (both with background and pixelation)
 - **2D data**: everything is simulated in 3D; `project(locs, truth)` drops z for a 2D dataset
 - **Export**: `smaptable` — flat columns with SMAPpy's names (`x_nm`, `xy_err_nm`, `photons`, `time_s`, …) that `CSV.write` or `DataFrame` take directly; the truth exports as its own table

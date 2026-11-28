@@ -31,6 +31,7 @@ Background carries its own `meanphotons`, separate from the signal's. Since both
 
 - **What is reported.** The precision column stays the localization's own `σ`, since a real pipeline reports the uncertainty of the position estimate and knows nothing of the label. `truth.position` stays the structure point, so `place(truth.motion, truth.u[i], locs.t[i]) == truth.position[i]` still holds, and `errors(locs, truth)` divided by `sqrt.(precisions(locs) .^ 2 .+ blur^2)` is standard normal on the signal rows. The displaced emitter positions are not stored.
 - **Background** rows are not blurred: they have no structure point to be displaced from.
+- **Per component.** For a [`Composite`], `blur` may be a tuple with one entry per component, so that a thick ring and a thin cap get different blurs: `simulate(...; blur = (15.0, 5.0))`, LocMoFit's `sigma1`, `sigma2`. Each signal localization is blurred by its own component's entry; one number applies to all components and gives draw for draw the same data as the tuple of equal entries.
 
 ### Photon count
 

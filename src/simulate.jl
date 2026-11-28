@@ -72,6 +72,29 @@ end
     return _pick(rng, Base.tail(comps), Base.tail(cw), v, t, k + Int32(1))
 end
 
+# The number of components, which a per-component blur must match.
+_ncomponents(::Structure) = 1
+_ncomponents(::Composite{C,K}) where {C,K} = K
+
+# The blur variance of each component, from one blur for all of them or one per component.
+function _blur_variances(s::AbstractStructure, blur::Real, ::Type{T}) where {T}
+    isfinite(blur) && blur >= 0 ||
+        throw(ArgumentError("blur must be finite and non-negative, got $blur"))
+    return ntuple(_ -> T(blur)^2, Val(_ncomponents(s)))
+end
+function _blur_variances(
+    s::AbstractStructure, blur::Tuple{Vararg{Real}}, ::Type{T}
+) where {T}
+    length(blur) == _ncomponents(s) || throw(
+        ArgumentError(
+            "blur has $(length(blur)) entries for $(_ncomponents(s)) components; pass one number, or one per component",
+        ),
+    )
+    all(b -> isfinite(b) && b >= 0, blur) ||
+        throw(ArgumentError("every blur must be finite and non-negative, got $blur"))
+    return map(b -> T(b)^2, blur)
+end
+
 # The deformation(s) to record in the Truth.
 _motion(s::Structure) = s.motion
 _motion(c::Composite) = map(x -> x.motion, c.components)
@@ -142,7 +165,7 @@ Pass exactly one of:
 
 Pass a [`Background`](@ref) to add spurious localizations. They come from the same superposed Poisson process, are classified in stage 2, draw from their own photon distribution in stage 3, and are flagged in `truth.issignal`.
 
-`blur` is the standard deviation of an isotropic Gaussian displacement between the structure and each signal event's emitter, the same for every event: the label's size, and any spread of the same kind that the precision does not account for. It is LocMoFit's fitted `sigma`. Each signal localization then scatters about its structure point with per-axis variance `precision² + blur²`, while its reported precision stays the localization's own. The truth keeps the structure point, not the displaced emitter. Background localizations are not blurred.
+`blur` is the standard deviation of an isotropic Gaussian displacement between the structure and each signal event's emitter: the label's size, and any spread of the same kind that the precision does not account for. It is LocMoFit's fitted `sigma`. One number applies to every signal event; for a [`Composite`](@ref), a tuple with one entry per component gives each component its own (`blur = (5.0, 15.0)`: a thin first component and a thick second one, LocMoFit's `sigma1`, `sigma2`). Each signal localization then scatters about its structure point with per-axis variance `precision² + blur²`, with the blur of its component, while its reported precision stays the localization's own. The truth keeps the structure point, not the displaced emitter. Background localizations are not blurred.
 
 Localizations carry the exact event time rather than a frame index. Frames are recoverable afterwards if you ever want them — `floor.(locs.t ./ period) .+ 1`.
 
@@ -179,13 +202,11 @@ function simulate(
     t_end::Union{Nothing,Real}=nothing,
     nevents::Union{Nothing,Integer}=nothing,
     background::Union{Nothing,Background}=nothing,
-    blur::Real=0.0,
+    blur::Union{Real,Tuple{Vararg{Real}}}=0.0,
 ) where {T}
     (t_end === nothing) == (nevents === nothing) &&
         throw(ArgumentError("pass exactly one of `t_end` or `nevents`"))
-    isfinite(blur) && blur >= 0 ||
-        throw(ArgumentError("blur must be finite and non-negative, got $blur"))
-    β² = T(blur)^2
+    β² = _blur_variances(s, blur, T)   # one per component
 
     total = background === nothing ? emis_rate : emis_rate + background.rate
 
@@ -216,8 +237,9 @@ function simulate(
         N = counts[k]
         x, u, c = _place_event(rng, s, background, issignal[k], t, T)
         σ = uncertainty(optics.uncertainty, N)
-        # The emitter's offset from the structure and the localization error are independent Gaussians, so one draw with their summed variance has the law of both (@eq-blur). Without a blur the draw is the one it always was, so existing seeds reproduce existing data.
-        spread = β² > 0 && issignal[k] ? sqrt.(σ .^ 2 .+ β²) : σ
+        # The emitter's offset from the structure and the localization error are independent Gaussians, so one draw with their summed variance has the law of both (@eq-blur), with the blur of the event's component c. Without a blur the draw is the one it always was, so existing seeds reproduce existing data.
+        βc² = issignal[k] ? β²[c] : zero(T)
+        spread = βc² > 0 ? sqrt.(σ .^ 2 .+ βc²) : σ
         v = x .+ spread .* randn(rng, SVector{3,T})
 
         for d in 1:3

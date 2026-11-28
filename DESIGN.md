@@ -9,6 +9,7 @@ Because independent Poisson processes superpose, one stream is drawn at `λ_sign
 ## Blur: one draw (last reviewed 2026-11-01)
 
 - **One draw.** The displacement and the localization error are independent Gaussians, so the code draws once with standard deviation `sqrt(σ² + blur²)` per axis instead of twice, which has exactly the same law. A blur therefore uses no extra random numbers: the same seed gives the same events, photons, precisions and truth with or without it, and with `blur = 0` exactly the data it always gave.
+- **Per component (2026-11-28).** `blur` can also be a tuple with one entry per component of a `Composite`; the loop then takes the variance of the event's component from a tuple, and one number becomes the tuple of equal variances, so that it takes the same draws as before. Timed on 10⁷ events, three runs each against main, alternating: no blur, a blur on a sphere and a blur on a composite all took the same time within run-to-run noise (0.30–0.51 s on both).
 - **Cost.** One `sqrt` per signal localization. At 10⁷ events the time without a blur did not change measurably (0.37–0.41 s before and after, back to back), and with one it was 0.37–0.50 s, with no new allocations.
 
 ## Photon count: one draw per event (last reviewed 2026-11-01)

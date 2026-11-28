@@ -584,6 +584,27 @@ rng() = StableRNG(20260905)
         @test_throws ArgumentError simulate(rng(), sphere; kw..., blur=-1.0)
         @test_throws ArgumentError simulate(rng(), sphere; kw..., blur=NaN)
         @test_throws ArgumentError simulate(rng(), sphere; kw..., blur=Inf)
+
+        # one blur per component: each component's signal residuals over √(precision² + its own blur²) are standard normal on every axis (@eq-blur, component by component)
+        comp = Composite(Structure(Ring(), Similarity(scale=60.0)) => 0.5, sphere => 0.5)
+        βs = (3.0, 12.0)
+        c, tc = @inferred simulate(rng(), comp; kw..., blur=βs)
+        for k in 1:2
+            rows = tc.issignal .& (tc.component .== k)
+            zk = errors(c, tc)[:, rows] ./ sqrt.(precisions(c)[:, rows] .^ 2 .+ βs[k]^2)
+            sek = 1 / sqrt(size(zk, 2))
+            for d in 1:3
+                @test mean(zk[d, :]) ≈ 0.0 atol = 4sek
+                @test std(zk[d, :]) ≈ 1.0 atol = 4sek / sqrt(2)
+            end
+        end
+        # one number is the tuple of equal blurs, draw for draw; a single structure takes a one-entry tuple
+        @test first(simulate(rng(), comp; kw..., blur=(β, β))).position ==
+            first(simulate(rng(), comp; kw..., blur=β)).position
+        @test first(simulate(rng(), sphere; kw..., blur=(β,))).position == b.position
+        @test_throws ArgumentError simulate(rng(), comp; kw..., blur=(1.0,))
+        @test_throws ArgumentError simulate(rng(), comp; kw..., blur=(1.0, 2.0, 3.0))
+        @test_throws ArgumentError simulate(rng(), comp; kw..., blur=(1.0, -1.0))
     end
 
     @testset "projection to 2D" begin
